@@ -7,7 +7,9 @@ export const DEFAULT_BINDINGS = {
   jump: ['Space', 'ArrowUp', 'KeyW'],
   slide: ['ArrowDown', 'KeyS'],
   dash: ['ShiftLeft', 'ShiftRight'],
+  skate: ['KeyF'],
   swap: ['KeyQ', 'Tab'],
+  camera: ['KeyC'],
   pause: ['KeyP', 'Escape'],
 };
 
@@ -73,6 +75,7 @@ export class InputManager {
     this._touchStart = null;
     this._swipeTriggered = false;
     this._lastTapTimeMs = 0;
+    this._lastSpaceTapMs = 0;
     this._disposed = false;
 
     const initialBindings = options.bindings ? bindings : this.loadBindings() || bindings;
@@ -389,6 +392,16 @@ export class InputManager {
     this._pressedCodes.add(event.code);
     this._pressedActions.add(action);
     this.emit(action, { source: 'keyboard', code: event.code, repeat: Boolean(event.repeat) });
+
+    if (event.code === 'Space' && !event.repeat) {
+      const now = Date.now();
+      if (this._lastSpaceTapMs > 0 && now - this._lastSpaceTapMs <= 320) {
+        this._lastSpaceTapMs = 0;
+        this.emit('skate', { source: 'keyboard', code: 'SpaceDoubleTap', repeat: false });
+      } else {
+        this._lastSpaceTapMs = now;
+      }
+    }
   }
 
   /**

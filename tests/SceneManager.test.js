@@ -11,7 +11,7 @@ describe('SceneManager presets and quality tiers', () => {
     expect(Object.keys(QUALITY_TIERS)).toEqual(['low', 'medium', 'high']);
     expect(QUALITY_TIERS.low.shadowsEnabled).toBe(false);
     expect(QUALITY_TIERS.medium.shadowsEnabled).toBe(true);
-    expect(QUALITY_TIERS.high.shadowType).toBe(THREE.PCFSoftShadowMap);
+    expect(QUALITY_TIERS.high.shadowType).toBe(THREE.PCFShadowMap);
     expect(QUALITY_TIERS.low.maxPixelRatio).toBeLessThan(QUALITY_TIERS.medium.maxPixelRatio);
     expect(QUALITY_TIERS.medium.maxPixelRatio).toBeLessThan(QUALITY_TIERS.high.maxPixelRatio);
   });

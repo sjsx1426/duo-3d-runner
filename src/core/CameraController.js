@@ -4,11 +4,35 @@ import * as THREE from 'three';
  * Named camera view presets for Runner, Arena, and Character Showcase views.
  */
 export const CAMERA_MODES = {
+  menu: {
+    offset: { x: 0, y: 2.05, z: 6.1 },
+    lookOffset: { x: 0, y: 0.78, z: -2.0 },
+    fov: 48,
+    followDamping: 5.5,
+  },
   runner: {
-    offset: { x: 0, y: 5.5, z: 10 },
-    lookOffset: { x: 0, y: 1.5, z: -6 },
-    fov: 60,
-    followDamping: 8,
+    offset: { x: 0, y: 4.8, z: 9.2 },
+    lookOffset: { x: 0, y: 1.5, z: -6.5 },
+    fov: 62,
+    followDamping: 8.5,
+  },
+  chaseFar: {
+    offset: { x: 0, y: 5.1, z: 10.2 },
+    lookOffset: { x: 0, y: 1.4, z: -7.5 },
+    fov: 64,
+    followDamping: 8.5,
+  },
+  chaseClose: {
+    offset: { x: 0.72, y: 2.35, z: 4.1 },
+    lookOffset: { x: 0.15, y: 1.35, z: -6.5 },
+    fov: 56,
+    followDamping: 11.5,
+  },
+  firstPerson: {
+    offset: { x: 0, y: 1.72, z: -0.35 },
+    lookOffset: { x: 0, y: 1.45, z: -12.0 },
+    fov: 74,
+    followDamping: 16,
   },
   arena: {
     offset: { x: 0, y: 12.5, z: 14 },
@@ -304,6 +328,23 @@ export class CameraController {
       this.camera.updateProjectionMatrix();
       this.snapTo();
     }
+  }
+
+  /**
+   * Cycles between the 3 Need for Speed-style runner camera perspectives (`C`).
+   * @returns {{ mode: string, label: string }}
+   */
+  cycleRunnerCamera() {
+    const order = ['chaseFar', 'chaseClose', 'firstPerson'];
+    const labels = {
+      chaseFar: 'CAM: FAR',
+      chaseClose: 'CAM: CLOSE',
+      firstPerson: 'CAM: POV',
+    };
+    const idx = order.indexOf(this._mode);
+    const nextMode = order[(idx + 1) % order.length];
+    this.setMode(nextMode, false);
+    return { mode: nextMode, label: labels[nextMode] };
   }
 
   /**
