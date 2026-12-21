@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const TEXTURE_KEYS = [
   'map',
@@ -72,16 +73,16 @@ export const QUALITY_TIERS = {
     toneMappingExposure: 1.0,
   },
   medium: {
-    maxPixelRatio: 1.5,
+    maxPixelRatio: 1.25,
     shadowsEnabled: true,
     shadowType: THREE.PCFShadowMap,
     toneMappingExposure: 1.05,
   },
   high: {
-    maxPixelRatio: 2,
+    maxPixelRatio: 1.5,
     shadowsEnabled: true,
-    shadowType: THREE.PCFSoftShadowMap,
-    toneMappingExposure: 1.08,
+    shadowType: THREE.PCFShadowMap,
+    toneMappingExposure: 1.06,
   },
 };
 
@@ -89,6 +90,139 @@ export const QUALITY_TIERS = {
  * Atmosphere presets combining sky gradient colors and distance fog parameters.
  */
 export const SCENE_PRESETS = {
+  biomeForest: {
+    topColor: 0x160910,
+    bottomColor: 0xea580c,
+    fogColor: 0x7c2d12,
+    fogNear: 58,
+    fogFar: 185,
+  },
+  biomeSnow: {
+    topColor: 0x0f172a,
+    bottomColor: 0x94a3b8,
+    fogColor: 0x64748b,
+    fogNear: 54,
+    fogFar: 178,
+  },
+  biomeDesert: {
+    topColor: 0x260808,
+    bottomColor: 0xf97316,
+    fogColor: 0x9a3412,
+    fogNear: 56,
+    fogFar: 182,
+  },
+  biomeRiver: {
+    topColor: 0x140505,
+    bottomColor: 0xfb923c,
+    fogColor: 0x7c2d12,
+    fogNear: 58,
+    fogFar: 188,
+  },
+  midgardFimbulwinter: {
+    topColor: 0x0b1628,
+    bottomColor: 0x6f93ad,
+    fogColor: 0x385166,
+    fogNear: 26,
+    fogFar: 118,
+  },
+  muspelheimAsh: {
+    topColor: 0x170606,
+    bottomColor: 0xea580c,
+    fogColor: 0x5c1410,
+    fogNear: 24,
+    fogFar: 112,
+  },
+  alfheimLight: {
+    topColor: 0x16223f,
+    bottomColor: 0x67e8f9,
+    fogColor: 0x264b6e,
+    fogNear: 28,
+    fogFar: 124,
+  },
+  vanaheimMystic: {
+    topColor: 0x0b2217,
+    bottomColor: 0xd97706,
+    fogColor: 0x1c4532,
+    fogNear: 28,
+    fogFar: 120,
+  },
+  asgardBifrost: {
+    topColor: 0x090b16,
+    bottomColor: 0x9333ea,
+    fogColor: 0x2e1065,
+    fogNear: 26,
+    fogFar: 118,
+  },
+  palmHeat: {
+    topColor: 0x0b0624,
+    bottomColor: 0xf43f5e,
+    fogColor: 0x3b0764,
+    fogNear: 28,
+    fogFar: 122,
+  },
+  cyberTokyo: {
+    topColor: 0x030712,
+    bottomColor: 0x06b6d4,
+    fogColor: 0x0f172a,
+    fogNear: 26,
+    fogFar: 118,
+  },
+  volcanoObsidian: {
+    topColor: 0x1c0505,
+    bottomColor: 0xf97316,
+    fogColor: 0x450a0a,
+    fogNear: 28,
+    fogFar: 115,
+  },
+  arcticAurora: {
+    topColor: 0x022c22,
+    bottomColor: 0x38bdf8,
+    fogColor: 0x0c4a6e,
+    fogNear: 30,
+    fogFar: 128,
+  },
+  templeSunset: {
+    topColor: 0x26547c,
+    bottomColor: 0xffb26b,
+    fogColor: 0xe69f66,
+    fogNear: 34,
+    fogFar: 130,
+  },
+  sunsetJungle: {
+    topColor: 0x26547c,
+    bottomColor: 0xffb26b,
+    fogColor: 0xe69f66,
+    fogNear: 34,
+    fogFar: 130,
+  },
+  goldenDusk: {
+    topColor: 0x432359,
+    bottomColor: 0xf59e0b,
+    fogColor: 0xd97706,
+    fogNear: 32,
+    fogFar: 125,
+  },
+  twilightMystic: {
+    topColor: 0x1e1b4b,
+    bottomColor: 0x7e22ce,
+    fogColor: 0x4c1d95,
+    fogNear: 28,
+    fogFar: 118,
+  },
+  crimsonEmber: {
+    topColor: 0x280909,
+    bottomColor: 0xef4444,
+    fogColor: 0x7f1d1d,
+    fogNear: 28,
+    fogFar: 115,
+  },
+  neonTemple: {
+    topColor: 0x041b2d,
+    bottomColor: 0x06b6d4,
+    fogColor: 0x0f172a,
+    fogNear: 30,
+    fogFar: 122,
+  },
   neonNight: {
     topColor: 0x050816,
     bottomColor: 0x16224a,
@@ -119,7 +253,7 @@ export const SCENE_PRESETS = {
  * @returns {THREE.Mesh}
  */
 function createSkyDome(topColor, bottomColor) {
-  const geometry = new THREE.SphereGeometry(180, 24, 16);
+  const geometry = new THREE.SphereGeometry(200, 32, 20);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -127,6 +261,7 @@ function createSkyDome(topColor, bottomColor) {
     uniforms: {
       uTopColor: { value: new THREE.Color(topColor) },
       uBottomColor: { value: new THREE.Color(bottomColor) },
+      uSunDir: { value: new THREE.Vector3(0.42, 0.36, -0.83).normalize() },
     },
     vertexShader: `
       varying vec3 vWorldPosition;
@@ -139,11 +274,19 @@ function createSkyDome(topColor, bottomColor) {
     fragmentShader: `
       uniform vec3 uTopColor;
       uniform vec3 uBottomColor;
+      uniform vec3 uSunDir;
       varying vec3 vWorldPosition;
       void main() {
-        float h = normalize(vWorldPosition).y;
-        float t = clamp(h * 0.5 + 0.5, 0.0, 1.0);
-        gl_FragColor = vec4(mix(uBottomColor, uTopColor, smoothstep(0.35, 0.9, t)), 1.0);
+        vec3 dir = normalize(vWorldPosition);
+        float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 sky = mix(uBottomColor, uTopColor, smoothstep(0.45, 0.92, h));
+        float sunAmt = max(dot(dir, uSunDir), 0.0);
+        sky += vec3(1.0, 0.78, 0.45) * pow(sunAmt, 14.0) * 0.36;
+        sky += vec3(1.0, 0.94, 0.78) * pow(sunAmt, 180.0) * 0.85;
+        float cloud = smoothstep(0.05, 0.55, dir.y) * smoothstep(0.65, 0.15, dir.y);
+        float wisps = sin(dir.x * 9.0 + dir.z * 5.0) * cos(dir.z * 11.0 - dir.x * 4.0);
+        sky = mix(sky, vec3(1.0, 0.96, 0.92), clamp(cloud * (wisps * 0.5 + 0.25) * 0.24, 0.0, 0.24));
+        gl_FragColor = vec4(sky, 1.0);
       }
     `,
   });
@@ -217,10 +360,26 @@ export class SceneManager {
     });
 
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.06;
+
+    this._envTarget = null;
+    try {
+      if (this.renderer.getContext()) {
+        const pmrem = new THREE.PMREMGenerator(this.renderer);
+        const roomEnv = new RoomEnvironment();
+        this._envTarget = pmrem.fromScene(roomEnv, 0.04);
+        this.scene.environment = this._envTarget.texture;
+        this.scene.environmentIntensity = 0.88;
+        roomEnv.dispose();
+        pmrem.dispose();
+      }
+    } catch {
+      // Headless / WebGL-less test environments continue cleanly without PMREM.
+    }
+
     this.setQualityTier(this._qualityTier);
 
     if (!canvas && container && this.renderer.domElement) {
@@ -439,6 +598,33 @@ export class SceneManager {
   }
 
   /**
+   * Pre-compiles ALL WebGL shader programs (including hidden biome props, cars,
+   * power-ups, hoverboard, jetpack, and trails) upfront to eliminate mid-run hitches.
+   * @param {THREE.Camera} camera
+   */
+  compileScene(camera) {
+    if (this._disposed || !camera || typeof this.renderer.compile !== 'function') {
+      return;
+    }
+    const hiddenNodes = [];
+    try {
+      this.scene.traverse((obj) => {
+        if (!obj.visible) {
+          hiddenNodes.push(obj);
+          obj.visible = true;
+        }
+      });
+      this.renderer.compile(this.scene, camera);
+    } catch {
+      // Ignore in headless test environments
+    } finally {
+      for (let i = 0; i < hiddenNodes.length; i += 1) {
+        hiddenNodes[i].visible = false;
+      }
+    }
+  }
+
+  /**
    * @returns {THREE.Scene}
    */
   getScene() {
@@ -471,6 +657,11 @@ export class SceneManager {
 
     if (this._mountedInContainer && this.renderer.domElement?.parentNode) {
       this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+    }
+
+    if (this._envTarget) {
+      this._envTarget.dispose();
+      this._envTarget = null;
     }
 
     this.renderer.renderLists?.dispose();
