@@ -43,7 +43,13 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) {
+  const requestUrl = new URL(request.url);
+  const scopePath = new URL(self.registration.scope).pathname;
+  if (
+    request.method !== 'GET' ||
+    requestUrl.origin !== self.location.origin ||
+    !requestUrl.pathname.startsWith(scopePath)
+  ) {
     return;
   }
 
@@ -52,7 +58,7 @@ self.addEventListener('fetch', (event) => {
       fetch(request).catch(async () => {
         const cache = await caches.open(CACHE_NAME);
         const appUrl = new URL('./', self.registration.scope);
-        const cachedPage = await cache.match(appUrl);
+        const cachedPage = await cache.match(appUrl, { ignoreVary: true });
         if (!cachedPage) {
           throw new Error('Offline app shell is not available in the cache.');
         }
@@ -69,7 +75,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cachedResponse = await cache.match(request);
+      const cachedResponse = await cache.match(request, { ignoreVary: true });
       if (cachedResponse) {
         return cachedResponse;
       }
