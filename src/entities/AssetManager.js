@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { disposeObject3DResources } from '../core/SceneManager.js';
 
 export const ASSET_MODEL_PATHS = {
   godzilla: 'assets/models/godzilla.glb',
@@ -74,6 +75,7 @@ export class AssetManager {
     this.loader = options.loader || new GLTFLoader();
     this._cache = new Map();
     this._pending = new Map();
+    this._disposed = false;
   }
 
   /**
@@ -82,9 +84,13 @@ export class AssetManager {
    * @param {object} [options]
    * @param {number} [options.targetHeight=4.5]
    * @param {() => THREE.Object3D} [options.fallbackBuilder]
-   * @returns {Promise<{ id: string, model: THREE.Object3D, animations: THREE.AnimationClip[], isFallback: boolean }>}
+   * @returns {Promise<{ id: string, model: THREE.Object3D, animations: THREE.AnimationClip[], isFallback: boolean } | null>}
    */
   async loadModel(assetId, options = {}) {
+    if (this._disposed) {
+      return null;
+    }
+
     const { targetHeight = 4.5, fallbackBuilder = null } = options;
 
     if (this._cache.has(assetId)) {
@@ -128,6 +134,10 @@ export class AssetManager {
         };
       })()
         .then((entry) => {
+        if (this._disposed) {
+          disposeObject3DResources(entry.template);
+          return null;
+        }
           this._cache.set(assetId, entry);
           return entry;
         })
@@ -138,6 +148,9 @@ export class AssetManager {
     }
 
     const entry = await this._pending.get(assetId);
+    if (!entry || this._disposed) {
+      return null;
+    }
     return {
       id: assetId,
       model: cloneSkeleton(entry.template),
@@ -148,6 +161,19 @@ export class AssetManager {
 
   hasCached(assetId) {
     return this._cache.has(assetId);
+  }
+
+  dispose() {
+    if (this._disposed) {
+      return;
+    }
+
+    this._disposed = true;
+    for (const { template } of this._cache.values()) {
+      disposeObject3DResources(template);
+    }
+    this._cache.clear();
+    this._pending.clear();
   }
 }
 

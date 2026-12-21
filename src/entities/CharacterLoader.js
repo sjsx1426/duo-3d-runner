@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { disposeObject3DResources } from '../core/SceneManager.js';
 
 export const ALL_CHARACTER_IDS = [
   'alok',
@@ -1441,6 +1442,7 @@ export class CharacterLoader {
     this.targetHeight = targetHeight;
     this._cache = new Map();
     this._pendingLoads = new Map();
+    this._disposed = false;
   }
 
   /**
@@ -1488,6 +1490,19 @@ export class CharacterLoader {
     this._cache.clear();
   }
 
+  dispose() {
+    if (this._disposed) {
+      return;
+    }
+
+    this._disposed = true;
+    for (const { template } of this._cache.values()) {
+      disposeObject3DResources(template);
+    }
+    this._cache.clear();
+    this._pendingLoads.clear();
+  }
+
   /**
    * Preloads a list of character IDs into the template cache.
    * @param {string[]} [characterIds=['char1', 'char2']]
@@ -1500,9 +1515,13 @@ export class CharacterLoader {
   /**
    * Loads a character's GLB model or procedural fallback, using cache and returning a fresh clone.
    * @param {string} [characterId='char1']
-   * @returns {Promise<{id: string, model: THREE.Object3D, animations: THREE.AnimationClip[], isFallback: boolean}>}
+   * @returns {Promise<{id: string, model: THREE.Object3D, animations: THREE.AnimationClip[], isFallback: boolean} | null>}
    */
   async load(characterId = 'char1') {
+    if (this._disposed) {
+      return null;
+    }
+
     if (this._cache.has(characterId)) {
       return this.cloneCharacter(this._cache.get(characterId));
     }
@@ -1510,6 +1529,10 @@ export class CharacterLoader {
     if (!this._pendingLoads.has(characterId)) {
       const loadPromise = this._fetchOrBuildTemplate(characterId)
         .then((entry) => {
+          if (this._disposed) {
+            disposeObject3DResources(entry.template);
+            return null;
+          }
           this._cache.set(characterId, entry);
           return entry;
         })
@@ -1520,6 +1543,9 @@ export class CharacterLoader {
     }
 
     const entry = await this._pendingLoads.get(characterId);
+    if (!entry || this._disposed) {
+      return null;
+    }
     return this.cloneCharacter(entry);
   }
 
