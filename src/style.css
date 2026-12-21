@@ -41,14 +41,18 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding:
+    max(20px, env(safe-area-inset-top, 0px))
+    max(20px, env(safe-area-inset-right, 0px))
+    max(20px, env(safe-area-inset-bottom, 0px))
+    max(20px, env(safe-area-inset-left, 0px));
   pointer-events: auto;
   z-index: 30;
 }
 
 .menu-screen {
   justify-content: flex-start;
-  padding-left: clamp(20px, 5vw, 68px);
+  padding-left: max(env(safe-area-inset-left, 0px), clamp(20px, 5vw, 68px));
   background: linear-gradient(90deg, rgba(22, 13, 8, 0.72) 0%, rgba(22, 13, 8, 0.25) 55%, transparent 100%);
 }
 
