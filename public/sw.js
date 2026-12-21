@@ -32,7 +32,10 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const cacheNames = await caches.keys();
-      await Promise.all(cacheNames.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name)));
+      const oldAppCaches = cacheNames.filter(
+        (name) => name.startsWith('temple-duo-shell-') && name !== CACHE_NAME,
+      );
+      await Promise.all(oldAppCaches.map((name) => caches.delete(name)));
       await self.clients.claim();
     })(),
   );
