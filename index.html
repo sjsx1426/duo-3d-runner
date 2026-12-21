@@ -4,13 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Temple Duo Run — 3D Endless Runner</title>
+    <meta
+      name="description"
+      content="Race through a 3D temple world in Temple Duo Run, a fast-paced endless runner with character abilities, hazards, and collectible rewards."
+    />
+    <meta name="theme-color" content="#1f1712" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Temple Duo Run" />
+    <meta property="og:title" content="Temple Duo Run — 3D Endless Runner" />
+    <meta
+      property="og:description"
+      content="Race through a 3D temple world with character abilities, hazards, and collectible rewards."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Temple Duo Run — 3D Endless Runner" />
+    <meta
+      name="twitter:description"
+      content="Race through a 3D temple world with character abilities, hazards, and collectible rewards."
+    />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="app">
-      <canvas id="game-canvas" aria-label="Temple Duo Run 3D Game Viewport"></canvas>
+    <main id="app" aria-label="Temple Duo Run">
+      <canvas id="game-canvas" aria-label="Temple Duo Run 3D Game Viewport">
+        Your browser does not support HTML canvas. Please use a modern browser to play Temple Duo Run.
+      </canvas>
+      <noscript>
+        <p role="alert">JavaScript is required to play Temple Duo Run. Enable JavaScript and reload the page.</p>
+      </noscript>
       <div id="ui-root"></div>
-    </div>
+    </main>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
