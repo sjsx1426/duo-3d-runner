@@ -23,4 +23,10 @@ export default [
       'prefer-const': 'error',
     },
   },
+  {
+    files: ['public/sw.js'],
+    languageOptions: {
+      globals: globals.serviceworker,
+    },
+  },
 ];
