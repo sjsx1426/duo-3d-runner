@@ -238,6 +238,8 @@ export function initApp() {
   const missionManager = new MissionManager();
 
   let gameState = GAME_STATES.SPLASH;
+  let appDisposed = false;
+  let characterPreloadTimer = null;
   let crashTimer = 0;
   let driftBoostTimer = 0;
 
@@ -271,22 +273,27 @@ export function initApp() {
 
   // Automatically load optional custom `.glb` slots from `public/assets/models/`
   assetManager.loadModel('godzilla', { targetHeight: 4.4 }).then((res) => {
-    if (!res.isFallback && !sceneManager._disposed) {
+    if (!res || appDisposed) return;
+    if (!res.isFallback) {
       chaserBeast.setCustomModel(res.model);
     }
   });
   assetManager.loadModel('tree_forest', { targetHeight: 6.0 }).then((res) => {
-    if (!res.isFallback && !sceneManager._disposed) spawnManager.setCustomBiomeTree('forest', res.model);
+    if (!res || appDisposed) return;
+    if (!res.isFallback) spawnManager.setCustomBiomeTree('forest', res.model);
   });
   assetManager.loadModel('tree_snow', { targetHeight: 6.2 }).then((res) => {
-    if (!res.isFallback && !sceneManager._disposed) spawnManager.setCustomBiomeTree('snow', res.model);
+    if (!res || appDisposed) return;
+    if (!res.isFallback) spawnManager.setCustomBiomeTree('snow', res.model);
   });
   assetManager.loadModel('palm_desert', { targetHeight: 6.0 }).then((res) => {
-    if (!res.isFallback && !sceneManager._disposed) spawnManager.setCustomBiomeTree('desert', res.model);
+    if (!res || appDisposed) return;
+    if (!res.isFallback) spawnManager.setCustomBiomeTree('desert', res.model);
   });
   for (const carBrand of ['lamborghini', 'porsche', 'jaguar']) {
     assetManager.loadModel(carBrand, { targetHeight: 1.4 }).then((res) => {
-      if (!res.isFallback && !sceneManager._disposed) {
+      if (!res || appDisposed) return;
+      if (!res.isFallback) {
         spawnManager.setCustomCarModel(carBrand, res.model);
       }
     });
@@ -294,7 +301,8 @@ export function initApp() {
   for (const envKey of ['house1', 'house2', 'tree1', 'plant1']) {
     const targetH = envKey.startsWith('house') ? 6.5 : envKey === 'tree1' ? 5.8 : 1.2;
     assetManager.loadModel(envKey, { targetHeight: targetH }).then((res) => {
-      if (!res.isFallback && !sceneManager._disposed) {
+      if (!res || appDisposed) return;
+      if (!res.isFallback) {
         spawnManager.setCustomEnvModel(envKey, res.model);
       }
     });
@@ -331,7 +339,7 @@ export function initApp() {
       const immediateModel = createSignatureCharacter(targetId);
       player.setSoloCharacter(targetId, immediateModel, []);
       characterLoader.load(targetId).then((entry) => {
-        if (sceneManager._disposed || requestedCharacterId !== targetId) return;
+        if (!entry || appDisposed || requestedCharacterId !== targetId) return;
         duoModels = duoModels || {};
         duoAnimations = duoAnimations || {};
         duoModels[targetId] = entry.model;
@@ -652,15 +660,17 @@ export function initApp() {
   sceneManager.compileScene(cameraController.getCamera());
 
   // Stagger background optional .glb loads so first frame renders instantly
-  setTimeout(() => {
-    if (sceneManager._disposed) return;
+  characterPreloadTimer = setTimeout(() => {
+    characterPreloadTimer = null;
+    if (appDisposed) return;
     characterLoader.preloadAll(ALL_CHARACTER_IDS).then((entries) => {
-      if (sceneManager._disposed) {
+      if (appDisposed) {
         return;
       }
       duoModels = {};
       duoAnimations = {};
       for (const entry of entries) {
+        if (!entry) continue;
         duoModels[entry.id] = entry.model;
         duoAnimations[entry.id] = entry.animations;
       }
@@ -1074,6 +1084,12 @@ export function initApp() {
     ui: { splashScreen, mainMenu, hud, pauseMenu, gameOverScreen, wardrobeModal },
     getState: () => gameState,
     dispose: () => {
+      if (appDisposed) return;
+      appDisposed = true;
+      if (characterPreloadTimer !== null) {
+        clearTimeout(characterPreloadTimer);
+        characterPreloadTimer = null;
+      }
       window.removeEventListener('keydown', handleMenuKeys);
       for (const off of sfxUnsubs) off();
       controls.unbind();
@@ -1086,6 +1102,8 @@ export function initApp() {
       gameOverScreen.dispose();
       wardrobeModal.dispose();
       engine.dispose();
+      assetManager.dispose();
+      characterLoader.dispose();
     },
   };
 }

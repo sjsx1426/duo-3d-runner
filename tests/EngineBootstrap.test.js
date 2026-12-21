@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initApp, createEngine } from '../src/main.js';
 import { CharacterLoader, normalizeCharacterModel } from '../src/entities/CharacterLoader.js';
+import { AssetManager } from '../src/entities/AssetManager.js';
 import * as THREE from 'three';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('Engine bootstrap and CharacterLoader', () => {
   it('exports createEngine and handles missing document cleanly in initApp', () => {
@@ -35,5 +40,75 @@ describe('Engine bootstrap and CharacterLoader', () => {
     expect(size.y).toBeCloseTo(1.85, 2);
     expect(box.min.y).toBeCloseTo(0, 2);
     expect(mesh.castShadow).toBe(true);
+  });
+
+  it('disposes models that finish loading after the asset manager is disposed', async () => {
+    let resolveModel;
+    const loader = {
+      loadAsync: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveModel = resolve;
+          }),
+      ),
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        headers: { get: () => 'model/gltf-binary' },
+      })),
+    );
+    const assetManager = new AssetManager({
+      paths: { delayed: 'assets/delayed.glb' },
+      loader,
+    });
+    const modelLoad = assetManager.loadModel('delayed');
+    await vi.waitFor(() => expect(loader.loadAsync).toHaveBeenCalledOnce());
+
+    const geometry = new THREE.BoxGeometry();
+    const disposeGeometry = vi.spyOn(geometry, 'dispose');
+    const scene = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial());
+    assetManager.dispose();
+    resolveModel({ scene, animations: [] });
+
+    await expect(modelLoad).resolves.toBeNull();
+    expect(assetManager.hasCached('delayed')).toBe(false);
+    expect(disposeGeometry).toHaveBeenCalledOnce();
+  });
+
+  it('disposes character templates that finish loading after the loader is disposed', async () => {
+    let resolveModel;
+    const loader = {
+      loadAsync: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveModel = resolve;
+          }),
+      ),
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        headers: { get: () => 'model/gltf-binary' },
+      })),
+    );
+    const characterLoader = new CharacterLoader({
+      paths: { delayed: 'assets/delayed.glb' },
+      loader,
+    });
+    const modelLoad = characterLoader.load('delayed');
+    await vi.waitFor(() => expect(loader.loadAsync).toHaveBeenCalledOnce());
+
+    const geometry = new THREE.BoxGeometry();
+    const disposeGeometry = vi.spyOn(geometry, 'dispose');
+    const scene = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial());
+    characterLoader.dispose();
+    resolveModel({ scene, animations: [] });
+
+    await expect(modelLoad).resolves.toBeNull();
+    expect(characterLoader.hasCached('delayed')).toBe(false);
+    expect(disposeGeometry).toHaveBeenCalledOnce();
   });
 });
